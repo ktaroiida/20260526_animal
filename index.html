@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生物育成の技術 学習アプリ | 飯田健太郎</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --official-navy: #1e3a8a;
+            --official-green: #064e3b;
+            --official-gray: #475569;
+            --bg-paper: #ffffff;
+            --accent-gold: #92400e;
+            --border-normal: #cbd5e1;
+            --text-main: #1e293b;
+            --font-round: 'Kiwi Maru', sans-serif;
+            --font-standard: 'Noto Sans JP', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body { font-family: var(--font-standard); background-color: #f8fafc; color: var(--text-main); line-height: 1.8; }
+
+        #app {
+            max-width: 960px; margin: 0 auto; min-height: 100vh; background-color: var(--bg-paper);
+            display: flex; flex-direction: column; box-shadow: 0 0 50px rgba(0,0,0,0.1);
+        }
+
+        header { background-color: var(--official-navy); color: white; padding: 15px; text-align: center; border-bottom: 5px solid var(--accent-gold); }
+        header h1 { font-family: var(--font-round); font-weight: 500; font-size: 1.3rem; }
+
+        .progress-bar { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+        .progress-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); }
+        .progress-dot.active { background: white; transform: scale(1.2); }
+
+        main { flex: 1; padding: 25px 40px; }
+        section { display: none; }
+        section.active { display: block; animation: pageIn 0.3s ease-out; }
+        @keyframes pageIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 { font-family: var(--font-round); color: var(--official-navy); font-size: 1.25rem; margin-bottom: 15px; border-bottom: 2px solid var(--official-navy); padding-bottom: 5px; }
+
+        .academic-box { border: 1px solid var(--official-navy); padding: 20px; margin-bottom: 25px; position: relative; border-radius: 4px; }
+        .academic-label { position: absolute; top: -12px; left: 15px; background: var(--official-navy); color: white; padding: 2px 15px; font-size: 0.75rem; font-weight: 700; z-index: 10; }
+
+        .animal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .animal-card { border: 1px solid var(--border-normal); padding: 15px; cursor: pointer; text-align: center; border-radius: 8px; transition: 0.2s; background: white; }
+        .animal-card.selected { border: 2.5px solid var(--official-navy); background: #eff6ff; }
+        .animal-name { font-family: var(--font-round); font-weight: 700; font-size: 1.1rem; margin: 10px 0; color: var(--official-navy); }
+        .animal-spec { font-size: 0.75rem; text-align: left; background: rgba(0,0,0,0.03); padding: 10px; border-radius: 4px; line-height: 1.5; color: #334155; }
+
+        .tech-container { display: flex; overflow-x: auto; gap: 12px; padding: 10px 0; }
+        .tech-card { flex: 0 0 160px; height: 220px; border: 1px solid var(--border-normal); border-radius: 12px; padding: 12px; background: white; cursor: pointer; display: flex; flex-direction: column; transition: 0.2s; box-shadow: 2px 2px 5px rgba(0,0,0,0.05); }
+        .tech-card.selected { border: 2px solid var(--official-navy); background: #eff6ff; box-shadow: 0 4px 12px rgba(30,58,138,0.15); }
+        .tech-card .cost { font-weight: 700; color: var(--accent-gold); text-align: right; font-size: 0.85rem; }
+        .tech-card .name { font-family: var(--font-round); font-weight: 700; font-size: 0.85rem; margin: 10px 0; text-align: center; flex: 1; display: flex; align-items: center; justify-content: center; line-height: 1.4; }
+
+        .work-item { border: 1px solid var(--border-normal); padding: 15px; border-radius: 8px; margin-bottom: 12px; display: grid; grid-template-columns: 140px 1fr; gap: 15px; align-items: center; }
+        .work-btn { flex: 1; padding: 10px; border: 1px solid var(--border-normal); border-radius: 6px; cursor: pointer; background: white; font-size: 0.75rem; text-align: center; }
+        .work-btn.selected { border: 2.5px solid var(--official-navy); background: #eff6ff; font-weight: 700; }
+
+        textarea { width: 100%; height: 100px; padding: 15px; font-family: var(--font-round); border: 2px solid var(--border-normal); border-radius: 8px; font-size: 0.95rem; margin-top: 8px; resize: none; background: #fff; }
+
+        .btn { font-family: var(--font-round); display: block; width: 100%; padding: 15px; border: none; cursor: pointer; font-size: 1rem; border-radius: 8px; margin-top: 20px; transition: 0.2s; }
+        .btn-main { background: var(--official-navy); color: white; box-shadow: 0 4px 0 #172554; }
+        .btn-main:disabled { background: #cbd5e1; box-shadow: none; cursor: not-allowed; }
+
+        .stats-display { background: #f1f5f9; padding: 12px; border-radius: 8px; display: flex; justify-content: space-around; margin-bottom: 15px; font-weight: 700; font-size: 0.9rem; border: 1px solid var(--border-normal); }
+
+        .response-item { border: 1px solid var(--border-normal); padding: 12px; border-radius: 8px; cursor: pointer; text-align: center; font-size: 0.8rem; background: white; display: flex; flex-direction: column; justify-content: center; min-height: 80px; }
+        .response-item.selected { border: 2.5px solid var(--official-green); background: #f0fdf4; font-weight: 700; }
+        .response-item.disabled { opacity: 0.4; cursor: not-allowed; }
+
+        footer { background: #f8fafc; padding: 15px; text-align: center; font-size: 0.75rem; border-top: 1px solid var(--border-normal); color: var(--official-gray); }
+
+        .result-sheet { border: 3px double var(--official-navy); padding: 25px; background: white; font-size: 0.9rem; }
+        .result-section h4 { border-left: 5px solid var(--official-navy); padding-left: 8px; margin-bottom: 5px; color: var(--official-navy); font-family: var(--font-round); }
+        
+        #event-img-box { width: 100%; height: 280px; border-radius: 8px; overflow: hidden; margin-bottom: 15px; border: 1px solid var(--border-normal); background: #eee; display: flex; align-items: center; justify-content: center; }
+        #event-img-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        .prio-btn-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <h1>生物育成の技術 学習アプリ</h1>
+        <div class="progress-bar" id="progressBar"></div>
+    </header>
+
+    <main id="mainContent">
+        <!-- 0. Intro -->
+        <section id="screen-start" class="active">
+            <div class="academic-box">
+                <div class="academic-label">学習のねらい</div>
+                <h2>家畜の育成サイクルとリスク管理</h2>
+                <p style="font-size: 0.9rem;">
+                    畜産業において、動物を育て上げるまでの「周期」は様々です。周期が長いほど一回の損失は大きく、短いほど頻繁にトラブルへの対応が求められます。<br><br>
+                    <strong>この実習のポイント：</strong><br>
+                    ・<strong>予算配分</strong>：ハプニングへの対応費を含めた10ptの使い道。<br>
+                    ・<strong>バランスの取れた評価</strong>：「利益」「動物福祉」「安心」「労働負担」の4項目（各100点、合計400点満点）で総合評価されます。<br><br>
+                    予算を賢く使い、目標とする育成期間を完走しましょう。
+                </p>
+                <button class="btn btn-main" onclick="nextScreen()">学習をはじめる</button>
+            </div>
+        </section>
+
+        <!-- 1. Team -->
+        <section id="screen-team">
+            <h2>管理者の登録</h2>
+            <div style="margin-top: 20px;">
+                <label style="font-weight:700;">班の名前やメンバーを記入してください</label>
+                <input type="text" id="team-input" style="width:100%; padding:15px; border:2px solid var(--border-normal); border-radius:8px; font-family:var(--font-round); margin-top:8px;" placeholder="例：3年2組 5班（飯田・佐藤・田中）">
+            </div>
+            <button class="btn btn-main" onclick="validateTeam()">登録して次に進む</button>
+        </section>
+
+        <!-- 2. Animal -->
+        <section id="screen-animal">
+            <h2>育てる対象（育成サイクル）の選択</h2>
+            <p style="font-size:0.85rem; color:var(--official-gray); margin-bottom:15px;">育成期間によって、ハプニングに遭遇する「回数」が異なります。</p>
+            <div class="animal-grid" id="animal-list"></div>
+            <button class="btn btn-main" id="animal-next" disabled onclick="nextScreen()">管理技術の設計へ</button>
+        </section>
+
+        <!-- 3. Tech -->
+        <section id="screen-tech">
+            <div class="stats-display">
+                <span>残りの予算：<span id="budget-left">10</span> / 10 pt</span>
+            </div>
+            <h2>管理技術（設備）の設計</h2>
+            <div style="background:#fff1f2; border:1px solid #fda4af; color:#be123c; padding:10px; border-radius:6px; font-size:0.75rem; margin-bottom:15px; font-weight:700;">
+                ⚠️ 警告：あとの「日常管理」と「ハプニング対応」でもポイントが必要です。
+            </div>
+            <div class="tech-container" id="tech-list"></div>
+            <div id="tech-detail" style="min-height:100px; background:#f8fafc; border:1px dashed var(--official-navy); padding:12px; border-radius:8px; font-size:0.8rem; margin-top:10px;">
+                カードを選択すると詳しい解説が表示されます。
+            </div>
+            <button class="btn btn-main" id="tech-next" disabled onclick="nextScreen()">日常作業の設計へ</button>
+        </section>
+
+        <!-- 4. Daily Work -->
+        <section id="screen-work">
+            <div class="stats-display">
+                <span>残りの予算：<span id="work-budget"></span> / 10 pt</span>
+            </div>
+            <h2>日常管理作業の設計</h2>
+            <div id="work-container">
+                <div class="work-item">
+                    <div class="work-title" style="font-family:var(--font-round); font-weight:700;">給餌（エサやり）</div>
+                    <div class="work-options" style="display:flex; gap:5px;">
+                        <div class="work-btn" id="w-feed-m" onclick="selectWork('feed', 'manual')">手作業<br>(0pt)</div>
+                        <div class="work-btn" id="w-feed-a" onclick="selectWork('feed', 'auto')">自動給餌<br>(1pt)</div>
+                    </div>
+                </div>
+                <div class="work-item">
+                    <div class="work-title" style="font-family:var(--font-round); font-weight:700;">除糞・清掃</div>
+                    <div class="work-options" style="display:flex; gap:5px;">
+                        <div class="work-btn" id="w-clean-m" onclick="selectWork('clean', 'manual')">手作業<br>(0pt)</div>
+                        <div class="work-btn" id="w-clean-a" onclick="selectWork('clean', 'auto')">自動清掃<br>(2pt)</div>
+                    </div>
+                </div>
+                <div class="work-item">
+                    <div class="work-title" id="special-work-name" style="font-family:var(--font-round); font-weight:700;"></div>
+                    <div class="work-options" style="display:flex; gap:5px;">
+                        <div class="work-btn" id="w-care-m" onclick="selectWork('care', 'manual')">自前管理<br>(0pt)</div>
+                        <div class="work-btn" id="w-care-a" onclick="selectWork('care', 'auto')">専門依頼<br>(1pt)</div>
+                    </div>
+                </div>
+            </div>
+            <div id="work-warning" style="display:none; color:#dc2626; font-size:0.75rem; font-weight:700; margin-top:10px; text-align:center;">
+                予算超過。設計を見直してください。
+            </div>
+            <button class="btn btn-main" id="work-next" onclick="nextScreen()">こだわり・理由の入力へ</button>
+        </section>
+
+        <!-- 5. Priority -->
+        <section id="screen-priority">
+            <h2>設計のこだわりとトレードオフ</h2>
+            <p style="font-size:0.8rem; margin-bottom:10px;">どの技術を最も重視しましたか？</p>
+            <div id="prio-options" class="prio-btn-container"></div>
+            
+            <label style="font-weight:700; font-size:0.9rem; display:block; margin-top:15px;">重視した工夫の理由は？</label>
+            <textarea id="prio-reason" placeholder="こだわり：例）清掃自動化により、病気の兆候を見逃さない時間を確保した。"></textarea>
+
+            <label style="font-weight:700; font-size:0.9rem; display:block; margin-top:15px;">あきらめた（追放した）工夫とその理由は？</label>
+            <textarea id="rejected-reason" placeholder="例）予算を残すため、高価なセンサー導入は諦め、人の目による管理を選んだ。"></textarea>
+            
+            <button class="btn btn-main" id="prio-next" disabled onclick="nextScreen()">育成シミュレーション開始</button>
+        </section>
+
+        <!-- 6. Event -->
+        <section id="screen-event">
+            <div class="stats-display" style="background:#fff7ed;">
+                <span>サイクル：<span id="cur-cycle">1</span> / <span id="max-cycle">1</span></span>
+                <span>所持残金：<span id="ev-budget"></span> pt</span>
+            </div>
+
+            <div id="event-init" style="text-align: center; padding: 20px 0;">
+                <img id="wait-img" src="" style="width:100px; opacity:0.3; margin-bottom:10px;">
+                <p style="font-family:var(--font-round); margin-bottom:20px;">育成が進んでいます。何かが起きる予感がします...</p>
+                <button class="btn btn-main" onclick="triggerEvent()">ハプニングを確認する</button>
+            </div>
+
+            <div id="event-active" style="display: none;">
+                <div id="event-img-box">
+                    <img id="ev-img" src="" alt="ハプニング状況">
+                </div>
+                <div style="background:#fff7ed; border:2px solid #ea580c; padding:12px; border-radius:8px; margin-bottom:15px;">
+                    <h3 style="color:#9a3412; font-family:var(--font-round); margin-bottom:5px; font-size:1.1rem;">⚠️ ハプニング：<span id="ev-name"></span></h3>
+                    <p id="ev-desc" style="font-size:0.85rem; line-height:1.4;"></p>
+                </div>
+
+                <p style="font-weight:700; font-size:0.9rem; margin-bottom:10px;">対応策の選択：</p>
+                <div class="response-grid" id="resp-list" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"></div>
+                
+                <div style="margin-top:15px;">
+                    <label style="font-weight:700; font-size:0.9rem;">緊急対応を選んだ理由は？</label>
+                    <textarea id="resp-reason" style="height:80px;" placeholder="対応の狙いを記述してください。"></textarea>
+                </div>
+                <button class="btn btn-main" id="resp-next" disabled onclick="finishCycle()">対応を決定する</button>
+            </div>
+        </section>
+
+        <!-- 7. Result -->
+        <section id="screen-result">
+            <div class="result-sheet">
+                <div style="text-align:center; border-bottom:2px solid var(--official-navy); padding-bottom:10px; margin-bottom:20px;">
+                    <h2 style="border:none; margin:0; font-size:1.4rem;">生物育成 実習報告書</h2>
+                    <p id="res-team" style="font-weight:700; font-size:1.1rem; margin-top:5px;"></p>
+                </div>
+
+                <div class="result-section">
+                    <h4>1. 育成の全容</h4>
+                    <p>対象：<span id="res-animal" style="font-weight:700;"></span> (<span id="res-cycle-count"></span> サイクル完走)</p>
+                    <div id="res-prio-summary" style="font-size:0.85rem; background:#f8fafc; padding:12px; margin-top:5px; border-radius:4px; white-space:pre-wrap;"></div>
+                </div>
+
+                <div id="res-cycles-box" class="result-section">
+                    <h4>2. 対応の記録</h4>
+                </div>
+
+                <div class="result-section">
+                    <h4>3. 収支報告（経営シミュレーション）</h4>
+                    <div id="res-balance-box" style="background:#f8fafc; border:1px solid var(--border-normal); padding:15px; border-radius:8px; font-family:monospace; line-height:1.5;">
+                        <!-- 収支の内訳がここに挿入される -->
+                    </div>
+                </div>
+
+                <div class="result-section">
+                    <h4>4. 総合評価スコア</h4>
+                    <div style="background:#f1f5f9; padding:15px; border-radius:8px; display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.85rem;">
+                        <div>■ 利益・効率：<span id="v-p" style="font-weight:700;"></span></div>
+                        <div>■ 動物福祉：<span id="v-w" style="font-weight:700;"></span></div>
+                        <div>■ 消費者安心：<span id="v-c" style="font-weight:700;"></span></div>
+                        <div>■ 管理者負担：<span id="v-m" style="font-weight:700;"></span></div>
+                    </div>
+                    <div style="text-align:right; margin-top:10px; font-family:var(--font-round);">
+                        <span style="font-size:1.1rem; font-weight:700; color:var(--official-navy);">総合スコア：<span id="v-total" style="font-size:2rem; border-bottom:3px double var(--official-navy);">0</span> / 400</span>
+                    </div>
+                </div>
+
+
+                <div id="final-box" style="background:#1e293b; color:white; padding:15px; border-radius:6px; font-size:0.85rem; margin-top:15px; white-space:pre-wrap; font-family:var(--font-round);"></div>
+            </div>
+            <button class="btn btn-main" onclick="location.reload()">もう一度挑戦する</button>
+        </section>
+    </main>
+
+    <footer><p>2026 中学校技術科 飯田健太郎</p></footer>
+</div>
+
+<script>
+    const ANIMALS = [
+        { id: 'cow', name: '牛', emoji: '🐄', period: '24〜30ヶ月', profit: '最高', risk: '最高', care: '削蹄', cycles: 1, stats: {p:30, w:60, c:50, m:40} },
+        { id: 'pig', name: '豚', emoji: '🐖', period: '6ヶ月', profit: '中', risk: '中', care: '健康診断', cycles: 2, stats: {p:60, w:40, c:40, m:50} },
+        { id: 'chicken', name: '鶏', emoji: '🐓', period: '2ヶ月', profit: '低', risk: '低', care: '羽の手入れ', cycles: 3, stats: {p:80, w:20, c:30, m:60} }
+    ];
+
+    const TECHS = [
+        { id: 'vax', name: 'ワクチンの定期接種', cost: 3, def: '免疫を作り病気を防ぐ。', merit: '感染症ハプニングへの耐性が大幅に上がる。', demerit: '初期コストを大きく消費する。', values: {p:10, w:10, c:25, m:-10} },
+        { id: 'auto', name: '自動給餌システム', cost: 3, def: '機械で自動的にエサを供給。', merit: 'ルーチン作業の負担をなくし、効率を上げる。', demerit: '個別の食欲の変化などの異変に気づきにくい。', values: {p:15, w:-5, c:0, m:30} },
+        { id: 'fan', name: '換気ファン設備', cost: 2, def: '厩舎の風通しと温度を調節。', merit: '酷暑ハプニング時の被害を和らげる。', demerit: '持続的な電気代コストが発生する。', values: {p:5, w:20, c:10, m:10} },
+        { id: 'welfare', name: '動物福祉型環境', cost: 4, def: '習性を尊重したストレスの少ない飼育。', merit: '健康度が高まり、消費者からの信頼が最大化。', demerit: '一頭あたりの土地と維持費が必要。', values: {p:-10, w:40, c:30, m:-10} },
+        { id: 'monitor', name: 'センサー個体監視', cost: 4, def: '24時間体制で異変を検知。', merit: 'あらゆるハプニングの早期発見を可能にする。', demerit: 'IT導入と保守に高いコストがかかる。', values: {p:15, w:15, c:10, m:20} },
+        { id: 'expert', name: '獣医師の契約巡回', cost: 2, def: '専門家が定期的に往診する。', merit: 'トラブル時の「プロへの依頼」コストが下がる。', demerit: '定額の顧問料が発生する。', values: {p:10, w:15, c:15, m:10} }
+    ];
+
+    const DAILY_WORK_DEFS = {
+        feed: { name: '給餌', autoCost: 1, manualLoad: -20, autoLoad: 10 },
+        clean: { name: '除糞・清掃', autoCost: 2, manualLoad: -30, autoLoad: 15 },
+        care: { name: '健康管理', autoCost: 1, manualLoad: -15, autoLoad: 10 }
+    };
+
+    const RESPONSES = [
+        { id: 'r1', name: '隔離と消毒の実施', cost: 1, values: {p:-5, w:10, c:10, m:0} },
+        { id: 'r2', name: '高度な専門処置', cost: 2, values: {p:-10, w:20, c:15, m:0} },
+        { id: 'r3', name: '環境設備の稼働', cost: 1, values: {p:-5, w:5, c:5, m:10} },
+        { id: 'r4', name: '手作業での看病', cost: 0, values: {p:0, w:2, c:2, m:-15} }
+    ];
+
+
+    const EVENTS = [
+        { id: 'e1', name: '記録的な酷暑', info: '40度近い猛暑で家畜が衰弱しています。', img: './event_heatwave.png' },
+        { id: 'e2', name: '感染症の蔓延', info: '近隣での流行。あなたの農場にも影が。', img: './event_infection.png' },
+        { id: 'e3', name: 'エサ代の急騰', info: '物流の停滞によりコストが跳ね上がりました。', img: './event_cost_hike.png' },
+        { id: 'e4', name: '地域住民の苦情', info: 'においや音を巡り、共生への課題に直面。', img: './event_complaints.png' }
+    ];
+
+    let state = { 
+        step: 0, team: '', animal: null, techs: [], 
+        work: { feed: 'manual', clean: 'manual', care: 'manual' }, 
+        prioId: '', prioReason: '', rejectedReason: '',
+        currentCycle: 1, cycleResults: [], budget: 10
+    };
+
+    function nextScreen() {
+        if (state.step > 0 && state.step < 6) {
+            if (!confirm('【農場の運命を左右する決断】\n一度進むと前の画面には戻れません。夜を迎える（次へ進む）覚悟はありますか？')) return;
+        }
+        state.step++;
+        if(state.step === 2) renderAnimals();
+        if(state.step === 3) renderTechs();
+        if(state.step === 4) renderDailyWork();
+        if(state.step === 5) renderPriority();
+        if(state.step === 6) startSimulation();
+        showCurrent();
+    }
+
+    function showCurrent() {
+        document.querySelectorAll('section').forEach((s, i) => s.classList.toggle('active', i === state.step));
+        renderIndicator();
+        window.scrollTo(0, 0);
+    }
+
+    function renderIndicator() {
+        const p = document.getElementById('progressBar'); p.innerHTML = '';
+        for(let i=0; i<8; i++) {
+            const d = document.createElement('div');
+            d.className = `progress-dot ${i === state.step ? 'active' : ''}`;
+            p.appendChild(d);
+        }
+    }
+
+    function validateTeam() {
+        const v = document.getElementById('team-input').value.trim();
+        if(!v) return alert('入力してください。');
+        state.team = v; nextScreen();
+    }
+
+    function renderAnimals() {
+        const list = document.getElementById('animal-list'); list.innerHTML = '';
+        ANIMALS.forEach(a => {
+            const d = document.createElement('div');
+            d.className = `animal-card ${state.animal?.id === a.id ? 'selected' : ''}`;
+            d.innerHTML = `
+                <div style="font-size:2rem;">${a.emoji}</div>
+                <div style="font-family:var(--font-round);font-weight:700;">${a.name}</div>
+                <div class="animal-spec">
+                    <b>全${a.cycles}サイクル完走</b><br>
+                    <span style="color:#c2410c;">※計${a.cycles}回の危機を<br>合計10ptで管理します</span><br>
+                    収益：${a.profit} / リスク：${a.risk}
+                </div>`;
+            d.onclick = () => { state.animal = a; document.getElementById('animal-next').disabled=false; renderAnimals(); };
+            list.appendChild(d);
+        });
+    }
+
+
+    function renderTechs() {
+        const list = document.getElementById('tech-list'); list.innerHTML = '';
+        const spent = state.techs.reduce((s, t) => s + t.cost, 0);
+        TECHS.forEach(t => {
+            const sel = state.techs.some(st => st.id === t.id);
+            const el = document.createElement('div');
+            el.className = `tech-card ${sel ? 'selected' : ''}`;
+            const can = !sel && state.techs.length < 5 && (spent + t.cost <= 10);
+            if(!sel && !can) el.style.opacity = '0.35';
+            el.innerHTML = `<div class="cost">${t.cost} pt</div><div class="name">${t.name}</div>`;
+            el.onclick = () => {
+                if(sel) state.techs = state.techs.filter(st => st.id !== t.id);
+                else if(can) state.techs.push(t);
+                else return;
+                renderTechs();
+                document.getElementById('tech-detail').innerHTML = `<b>【${t.name}】</b><br>${t.def}<br>✅ 利点：${t.merit}<br>❌ 課題：${t.demerit}`;
+            };
+            list.appendChild(el);
+        });
+        state.budget = 10 - spent;
+        document.getElementById('budget-left').innerText = state.budget;
+        document.getElementById('tech-next').disabled = state.techs.length === 0;
+    }
+
+    function renderDailyWork() {
+        document.getElementById('special-work-name').innerText = state.animal.care;
+        const techSpent = state.techs.reduce((s, t) => s + t.cost, 0);
+        let workPts = 0;
+        const hasAutoFeed = state.techs.some(t => t.id === 'auto');
+        const tasks = ['feed', 'clean', 'care'];
+        tasks.forEach(tk => {
+            const isManual = state.work[tk] === 'manual';
+            document.getElementById(`w-${tk}-m`).className = 'work-btn ' + (isManual ? 'selected' : '');
+            document.getElementById(`w-${tk}-a`).className = 'work-btn ' + (!isManual ? 'selected' : '');
+            if(!isManual) {
+                if(!(tk === 'feed' && hasAutoFeed)) workPts += DAILY_WORK_DEFS[tk].autoCost;
+            }
+        });
+        state.budget = 10 - techSpent - workPts;
+        document.getElementById('work-budget').innerText = state.budget;
+        const warning = document.getElementById('work-warning');
+        if(state.budget < 0) {
+            document.getElementById('work-budget').style.color='#dc2626';
+            document.getElementById('work-next').disabled=true;
+            warning.style.display='block';
+        } else {
+            document.getElementById('work-budget').style.color='inherit';
+            document.getElementById('work-next').disabled=false;
+            warning.style.display='none';
+        }
+    }
+    function selectWork(task, type) { state.work[task] = type; renderDailyWork(); }
+
+    function renderPriority() {
+        const cont = document.getElementById('prio-options'); cont.innerHTML = '';
+        state.techs.forEach(t => {
+            const b = document.createElement('div');
+            b.className = 'work-btn ' + (state.prioId === t.id ? 'selected' : '');
+            b.style.padding = '8px 12px'; b.innerText = t.name;
+            b.onclick = () => { state.prioId = t.id; checkPrio(); renderPriority(); };
+            cont.appendChild(b);
+        });
+    }
+    function checkPrio() {
+        state.prioReason = document.getElementById('prio-reason').value.trim();
+        state.rejectedReason = document.getElementById('rejected-reason').value.trim();
+        document.getElementById('prio-next').disabled = !(state.prioId && state.prioReason && state.rejectedReason);
+    }
+    document.getElementById('prio-reason').oninput = checkPrio;
+    document.getElementById('rejected-reason').oninput = checkPrio;
+
+    function startSimulation() {
+        state.currentCycle = 1;
+        state.cycleResults = [];
+        updateCycleUI();
+    }
+    function updateCycleUI() {
+        document.getElementById('cur-cycle').innerText = state.currentCycle;
+        document.getElementById('max-cycle').innerText = state.animal.cycles;
+        document.getElementById('ev-budget').innerText = state.budget;
+        document.getElementById('event-init').style.display='block';
+        document.getElementById('event-active').style.display='none';
+    }
+
+    function triggerEvent() {
+        // すでに発生したイベントIDを取得
+        const doneIds = state.cycleResults.map(cr => cr.event.id);
+        
+        // 技術によって防がれるイベント
+        const blockedIds = [];
+        if (state.techs.some(t => t.id === 'vax')) blockedIds.push('e2'); // 感染症
+        if (state.techs.some(t => t.id === 'fan')) blockedIds.push('e1'); // 酷暑
+        
+        // 発生可能な候補（未発生かつ未防御）
+        let candidates = EVENTS.filter(e => !doneIds.includes(e.id) && !blockedIds.includes(e.id));
+        
+        // もし候補が空（すべて防御したか、全種類出尽くした）場合は「平和な時期」
+        if (candidates.length === 0) {
+            state.currentEv = { id: 'safe', name: '安定した育成', info: '事前の完璧な設備設計と対策により、この期間は大きなトラブルなく過ぎました。', img: '' };
+            renderSafeCycle();
+            return;
+        }
+
+        const ev = candidates[Math.floor(Math.random() * candidates.length)];
+        state.currentEv = ev;
+        document.getElementById('event-init').style.display='none';
+        document.getElementById('event-active').style.display='block';
+        document.getElementById('ev-name').innerText = ev.name;
+        document.getElementById('ev-desc').innerText = ev.info;
+        document.getElementById('ev-img').src = ev.img;
+        state.currentRespId = '';
+        document.getElementById('resp-reason').value = '';
+        renderResp();
+    }
+
+    function renderSafeCycle() {
+        document.getElementById('event-init').innerHTML = `
+            <div style="background:#f0fdf4; border:2px solid #22c55e; padding:20px; border-radius:8px; margin-bottom:20px;">
+                <h3 style="color:#166534; font-family:var(--font-round);">✅ トラブルを未然に防止！</h3>
+                <p style="font-size:0.9rem; margin-top:10px;">${state.currentEv.info}</p>
+            </div>
+            <button class="btn btn-main" onclick="finishSafeCycle()">次のサイクルへ</button>
+        `;
+    }
+
+    function finishSafeCycle() {
+        state.cycleResults.push({
+            cycle: state.currentCycle,
+            event: state.currentEv,
+            response: { id:'safe', name:'（自動防御）', cost:0, values:{p:5, w:5, c:5, m:5} },
+            reason: '事前の設備投資による自動解決'
+        });
+        if(state.currentCycle < state.animal.cycles) {
+            state.currentCycle++;
+            // event-initの中身を元に戻す必要がある
+            document.getElementById('event-init').innerHTML = `<img id="wait-img" src="" style="width:100px; opacity:0.3; margin-bottom:10px;"><p style="font-family:var(--font-round); margin-bottom:20px;">育成が進んでいます。何かが起きる予感がします...</p><button class="btn btn-main" onclick="triggerEvent()">ハプニングを確認する</button>`;
+            updateCycleUI();
+        } else {
+            renderFinalResult();
+        }
+    }
+
+
+    function renderResp() {
+        const list = document.getElementById('resp-list'); list.innerHTML = '';
+        RESPONSES.forEach(r => {
+            const d = document.createElement('div');
+            const canAfford = state.budget >= r.cost;
+            d.className = `response-item ${state.currentRespId === r.id ? 'selected' : ''} ${!canAfford ? 'disabled' : ''}`;
+            d.innerHTML = `<b>${r.name}</b><br><span style="font-size:0.65rem;">費用: ${r.cost} pt</span>`;
+            if(canAfford) d.onclick = () => { state.currentRespId = r.id; checkResp(); renderResp(); };
+            list.appendChild(d);
+        });
+    }
+    function checkResp() {
+        const reason = document.getElementById('resp-reason').value.trim();
+        document.getElementById('resp-next').disabled = !(state.currentRespId && reason);
+    }
+    document.getElementById('resp-reason').oninput = checkResp;
+
+    function finishCycle() {
+        const r = RESPONSES.find(res => res.id === state.currentRespId);
+        state.budget -= r.cost;
+        state.cycleResults.push({
+            cycle: state.currentCycle,
+            event: state.currentEv,
+            response: r,
+            reason: document.getElementById('resp-reason').value.trim()
+        });
+        
+        if(state.currentCycle < state.animal.cycles) {
+            state.currentCycle++;
+            updateCycleUI();
+        } else {
+            renderFinalResult();
+        }
+    }
+
+    function renderFinalResult() {
+        state.step = 7;
+        showCurrent();
+        document.getElementById('res-team').innerText = state.team;
+        document.getElementById('res-animal').innerText = state.animal.emoji + ' ' + state.animal.name;
+        document.getElementById('res-cycle-count').innerText = state.animal.cycles;
+        
+        const pt = state.techs.find(t => t.id === state.prioId) || {name:'なし'};
+        document.getElementById('res-prio-summary').innerText = `最重点技術：${pt.name}\n工夫点：${state.prioReason}\nトレードオフ：${state.rejectedReason}`;
+
+        const cbox = document.getElementById('res-cycles-box');
+        cbox.innerHTML = '<h4>2. 対応の記録</h4>';
+        state.cycleResults.forEach(cr => {
+            const d = document.createElement('div');
+            d.style.cssText = 'border-bottom:1px solid #eee; padding:8px 0; font-size:0.8rem;';
+            d.innerHTML = `第${cr.cycle}サイクル：[発生] ${cr.event.name} → [対応] ${cr.response.name} (${cr.reason})`;
+            cbox.appendChild(d);
+        });
+
+        // 得点計算
+        let p=state.animal.stats.p, w=state.animal.stats.w, c=state.animal.stats.c, m=state.animal.stats.m;
+        state.techs.forEach(t => { p+=t.values.p; w+=t.values.w; c+=t.values.c; m+=t.values.m; });
+        
+        let laborUnits = 0; // 人件費計算用指標
+        const keys = ['feed', 'clean', 'care'];
+        keys.forEach(k => {
+            const isManual = state.work[k] === 'manual';
+            if(isManual) {
+                m += DAILY_WORK_DEFS[k].manualLoad;
+                laborUnits += 3; // 手作業はコスト大
+            } else {
+                m += DAILY_WORK_DEFS[k].autoLoad;
+                laborUnits += 1; // 自動化は維持費のみ
+            }
+        });
+
+        state.cycleResults.forEach(cr => {
+            const v = cr.response.values;
+            p+=v.p; w+=v.w; c+=v.c; m+=v.m;
+        });
+
+        const vp=Math.max(0,Math.min(100,p)), vw=Math.max(0,Math.min(100,w)), vc=Math.max(0,Math.min(100,c)), vm=Math.max(0,Math.min(100,m));
+        document.getElementById('v-p').innerText = vp;
+        document.getElementById('v-w').innerText = vw;
+        document.getElementById('v-c').innerText = vc;
+        document.getElementById('v-m').innerText = vm;
+        document.getElementById('v-total').innerText = (vp+vw+vc+vm);
+
+        // --- 収支報告書の計算 ---
+        const basePriceMap = { cow: 1200, pig: 450, chicken: 150 };
+        const animalBase = basePriceMap[state.animal.id];
+        const qualityMult = 1.0 + (vw + vc) / 300; // 福祉と安心が高いほど高単価
+        const revenue = Math.floor(animalBase * state.animal.cycles * qualityMult);
+        
+        const facilityCost = state.techs.reduce((s,t) => s+t.cost, 0) * 20;
+        const laborCost = laborUnits * state.animal.cycles * 15;
+        const responseSpent = state.cycleResults.reduce((s,cr) => s+cr.response.cost, 0);
+        const eventCost = responseSpent * 40;
+        
+        const totalCost = facilityCost + laborCost + eventCost;
+        const finalProfit = revenue - totalCost;
+
+        const balanceHtml = `
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid #ccc; margin-bottom:5px;">
+                <span>・売上高 (品質評価 ×${qualityMult.toFixed(2)})</span>
+                <span>＋${revenue} 万</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; color:#b91c1c;">
+                <span>・施設導入・維持費</span>
+                <span>▲${facilityCost} 万</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; color:#b91c1c;">
+                <span>・人件費 (労働コスト)</span>
+                <span>▲${laborCost} 万</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; color:#b91c1c; border-bottom:1px solid #ccc; padding-bottom:5px;">
+                <span>・ハプニング緊急対応費</span>
+                <span>▲${eventCost} 万</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1.1rem; margin-top:5px; color:${finalProfit >= 0 ? '#1e3a8a' : '#b91c1c'};">
+                <span>■ 最終純利益</span>
+                <span>${finalProfit >= 0 ? '＋' : ''}${finalProfit} 万円</span>
+            </div>
+        `;
+        document.getElementById('res-balance-box').innerHTML = balanceHtml;
+
+        let eventHistory = '';
+        state.cycleResults.forEach(cr => {
+            eventHistory += `・第${cr.cycle}サイクル：${cr.event.name}に対し「${cr.response.name}」を選択。\n`;
+        });
+
+        document.getElementById('final-box').innerText = `【発表用原稿】
+私たちは${state.animal.name}の育成に取り組み、${state.animal.cycles}サイクルを完走しました。
+管理の要とした技術は「${pt.name}」です。理由は「${state.prioReason}」でした。
+一方、予算や労働の限界を考慮し、「${state.rejectedReason}」をトレードオフとして受け入れました。
+
+発生した課題と我々の決断は以下の通りです：
+${eventHistory}
+これらの選択の結果、最終的に ${finalProfit} 万円の純利益、および合計 ${vp+vw+vc+vm} 点の評価を得ることができました。以上で報告を終わります。`;
+    }
+
+
+</script>
+</body>
+</html>
