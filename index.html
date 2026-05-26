@@ -79,8 +79,9 @@
         .result-sheet { border: 3px double var(--official-navy); padding: 25px; background: white; font-size: 0.9rem; }
         .result-section h4 { border-left: 5px solid var(--official-navy); padding-left: 8px; margin-bottom: 5px; color: var(--official-navy); font-family: var(--font-round); }
         
-        #event-img-box { width: 100%; height: 280px; border-radius: 8px; overflow: hidden; margin-bottom: 15px; border: 1px solid var(--border-normal); background: #eee; display: flex; align-items: center; justify-content: center; }
+        #event-img-box { width: 100%; height: 280px; border-radius: 8px; overflow: hidden; margin-bottom: 15px; border: 1px solid var(--border-normal); background: #eee; display: flex; align-items: center; justify-content: center; position: relative; }
         #event-img-box img { width: 100%; height: 100%; object-fit: cover; }
+        #event-img-box .placeholder-icon { font-size: 5rem; color: #94a3b8; }
 
         .prio-btn-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     </style>
@@ -202,7 +203,6 @@
             </div>
 
             <div id="event-init" style="text-align: center; padding: 20px 0;">
-                <img id="wait-img" src="" style="width:100px; opacity:0.3; margin-bottom:10px;">
                 <p style="font-family:var(--font-round); margin-bottom:20px;">育成が進んでいます。何かが起きる予感がします...</p>
                 <button class="btn btn-main" onclick="triggerEvent()">ハプニングを確認する</button>
             </div>
@@ -210,6 +210,7 @@
             <div id="event-active" style="display: none;">
                 <div id="event-img-box">
                     <img id="ev-img" src="" alt="ハプニング状況">
+                    <div id="ev-placeholder" class="placeholder-icon">⚠️</div>
                 </div>
                 <div style="background:#fff7ed; border:2px solid #ea580c; padding:12px; border-radius:8px; margin-bottom:15px;">
                     <h3 style="color:#9a3412; font-family:var(--font-round); margin-bottom:5px; font-size:1.1rem;">⚠️ ハプニング：<span id="ev-name"></span></h3>
@@ -248,7 +249,6 @@
                 <div class="result-section">
                     <h4>3. 収支報告（経営シミュレーション）</h4>
                     <div id="res-balance-box" style="background:#f8fafc; border:1px solid var(--border-normal); padding:15px; border-radius:8px; font-family:monospace; line-height:1.5;">
-                        <!-- 収支の内訳がここに挿入される -->
                     </div>
                 </div>
 
@@ -264,7 +264,6 @@
                         <span style="font-size:1.1rem; font-weight:700; color:var(--official-navy);">総合スコア：<span id="v-total" style="font-size:2rem; border-bottom:3px double var(--official-navy);">0</span> / 400</span>
                     </div>
                 </div>
-
 
                 <div id="final-box" style="background:#1e293b; color:white; padding:15px; border-radius:6px; font-size:0.85rem; margin-top:15px; white-space:pre-wrap; font-family:var(--font-round);"></div>
             </div>
@@ -301,15 +300,29 @@
         { id: 'r1', name: '隔離と消毒の実施', cost: 1, values: {p:-5, w:10, c:10, m:0} },
         { id: 'r2', name: '高度な専門処置', cost: 2, values: {p:-10, w:20, c:15, m:0} },
         { id: 'r3', name: '環境設備の稼働', cost: 1, values: {p:-5, w:5, c:5, m:10} },
-        { id: 'r4', name: '手作業での看病', cost: 0, values: {p:0, w:2, c:2, m:-15} }
+        { id: 'r4', name: '手作業での看病', cost: 0, values: {p:0, w:2, c:2, m:-15} },
+        { id: 'r5', name: '地域・ボランティアとの協力', cost: 1, values: {p:0, w:5, c:20, m:-10} },
+        { id: 'r6', name: '防災・バックアップ設備の活用', cost: 2, values: {p:-15, w:10, c:5, m:20} },
+        { id: 'r7', name: '飼料・物資の緊急調達', cost: 2, values: {p:-20, w:10, c:10, m:10} },
+        { id: 'r8', name: '巡回強化と夜間見守り', cost: 0, values: {p:0, w:10, c:5, m:-25} },
+        { id: 'r9', name: '家畜の緊急移送', cost: 3, values: {p:-40, w:40, c:30, m:-20} }
     ];
 
 
+
     const EVENTS = [
-        { id: 'e1', name: '記録的な酷暑', info: '40度近い猛暑で家畜が衰弱しています。', img: './event_heatwave.png' },
-        { id: 'e2', name: '感染症の蔓延', info: '近隣での流行。あなたの農場にも影が。', img: './event_infection.png' },
-        { id: 'e3', name: 'エサ代の急騰', info: '物流の停滞によりコストが跳ね上がりました。', img: './event_cost_hike.png' },
-        { id: 'e4', name: '地域住民の苦情', info: 'においや音を巡り、共生への課題に直面。', img: './event_complaints.png' }
+        { id: 'e1', name: '記録的な酷暑', info: '40度近い猛暑で家畜が衰弱しています。', img: './event_heatwave.png', damage: {p:0, w:-20, c:0, m:-10} },
+        { id: 'e2', name: '感染症の蔓延', info: '近隣での流行。あなたの農場にも影が。', img: './event_infection.png', damage: {p:-20, w:-20, c:-30, m:-10} },
+        { id: 'e3', name: 'エサ代の急騰', info: '物流の停滞によりコストが跳ね上がりました。', img: './event_cost_hike.png', damage: {p:-30, w:0, c:0, m:0} },
+        { id: 'e4', name: '地域住民の苦情', info: 'においや音を巡り、共生への課題に直面。', img: './event_complaints.png', damage: {p:0, w:0, c:-20, m:-15} },
+        { id: 'e5', name: '建物の倒壊', info: '老朽化や突風により厩舎が破損。修繕が必要です。', img: './event_collapse.png', damage: {p:-40, w:-10, c:0, m:-20} },
+        { id: 'e6', name: '狐の侵入・捕食', info: '夜間に狐が侵入し、被害が出ました。', img: './event_fox.png', only: 'chicken', damage: {p:-50, w:-20, c:0, m:0} },
+        { id: 'e7', name: '観光客の過剰接触', info: '多くの観光客が詰めかけ、家畜が休みきれず疲弊。', img: './event_tourists.png', damage: {p:10, w:-30, c:-10, m:-10} },
+        { id: 'e8', name: '地域的な断水', info: '給水が止まりました。飲み水の確保が急務です。', img: './event_water.png', damage: {p:0, w:-40, c:0, m:-20} },
+        { id: 'e9', name: '落雷による停電', info: '停電により全設備が停止。手動対応に追われます。', img: './event_power.png', damage: {p:-10, w:0, c:0, m:-40} },
+        { id: 'e10', name: '記録的な大雪', info: '交通が遮断され、飼料の搬入が遅れています。', img: './event_snow.png', damage: {p:-20, w:-10, c:0, m:-30} },
+        { id: 'e11', name: '飼料の品質劣化', info: '長期の湿気により飼料にカビが発生しました。', img: './event_bad_feed.png', damage: {p:-20, w:-20, c:-20, m:0} },
+        { id: 'e12', name: '近隣での火災', info: '近くの空き地で火災。煙が農場に流れ込んでいます。', img: './event_fire.png', damage: {p:0, w:-20, c:0, m:-20} }
     ];
 
     let state = { 
@@ -371,7 +384,6 @@
         });
     }
 
-
     function renderTechs() {
         const list = document.getElementById('tech-list'); list.innerHTML = '';
         const spent = state.techs.reduce((s, t) => s + t.cost, 0);
@@ -400,16 +412,23 @@
         document.getElementById('special-work-name').innerText = state.animal.care;
         const techSpent = state.techs.reduce((s, t) => s + t.cost, 0);
         let workPts = 0;
+        
+        // 設備を持っている場合の無料特典処理
         const hasAutoFeed = state.techs.some(t => t.id === 'auto');
+        
         const tasks = ['feed', 'clean', 'care'];
         tasks.forEach(tk => {
             const isManual = state.work[tk] === 'manual';
             document.getElementById(`w-${tk}-m`).className = 'work-btn ' + (isManual ? 'selected' : '');
             document.getElementById(`w-${tk}-a`).className = 'work-btn ' + (!isManual ? 'selected' : '');
+            
+            // 自動を選んでいて、かつ無料設備を持っていない場合のみコスト加算
             if(!isManual) {
-                if(!(tk === 'feed' && hasAutoFeed)) workPts += DAILY_WORK_DEFS[tk].autoCost;
+                const isFree = (tk === 'feed' && hasAutoFeed);
+                if(!isFree) workPts += DAILY_WORK_DEFS[tk].autoCost;
             }
         });
+
         state.budget = 10 - techSpent - workPts;
         document.getElementById('work-budget').innerText = state.budget;
         const warning = document.getElementById('work-warning');
@@ -454,6 +473,7 @@
         document.getElementById('ev-budget').innerText = state.budget;
         document.getElementById('event-init').style.display='block';
         document.getElementById('event-active').style.display='none';
+        document.getElementById('event-init').innerHTML = `<p style="font-family:var(--font-round); margin-bottom:20px;">育成が進んでいます。何かが起きる予感がします...</p><button class="btn btn-main" onclick="triggerEvent()">ハプニングを確認する</button>`;
     }
 
     function triggerEvent() {
@@ -465,12 +485,17 @@
         if (state.techs.some(t => t.id === 'vax')) blockedIds.push('e2'); // 感染症
         if (state.techs.some(t => t.id === 'fan')) blockedIds.push('e1'); // 酷暑
         
-        // 発生可能な候補（未発生かつ未防御）
-        let candidates = EVENTS.filter(e => !doneIds.includes(e.id) && !blockedIds.includes(e.id));
+        // 発生可能な候補（未発生かつ未防御、かつ対象動物が一致）
+        let candidates = EVENTS.filter(e => {
+            const notDone = !doneIds.includes(e.id);
+            const notBlocked = !blockedIds.includes(e.id);
+            const animalMatch = !e.only || e.only === state.animal.id;
+            return notDone && notBlocked && animalMatch;
+        });
         
         // もし候補が空（すべて防御したか、全種類出尽くした）場合は「平和な時期」
         if (candidates.length === 0) {
-            state.currentEv = { id: 'safe', name: '安定した育成', info: '事前の完璧な設備設計と対策により、この期間は大きなトラブルなく過ぎました。', img: '' };
+            state.currentEv = { id: 'safe', name: '安定した育成', info: '事前の完璧な設備設計と対策により、この期間は大きなトラブルなく過ぎました。', img: '', damage: {p:0,w:0,c:0,m:0} };
             renderSafeCycle();
             return;
         }
@@ -481,7 +506,15 @@
         document.getElementById('event-active').style.display='block';
         document.getElementById('ev-name').innerText = ev.name;
         document.getElementById('ev-desc').innerText = ev.info;
-        document.getElementById('ev-img').src = ev.img;
+        
+        const imgEl = document.getElementById('ev-img');
+        const placeholderEl = document.getElementById('ev-placeholder');
+        if (ev.img) {
+            imgEl.src = ev.img; imgEl.style.display = 'block'; placeholderEl.style.display = 'none';
+        } else {
+            imgEl.style.display = 'none'; placeholderEl.style.display = 'block';
+        }
+        
         state.currentRespId = '';
         document.getElementById('resp-reason').value = '';
         renderResp();
@@ -506,14 +539,11 @@
         });
         if(state.currentCycle < state.animal.cycles) {
             state.currentCycle++;
-            // event-initの中身を元に戻す必要がある
-            document.getElementById('event-init').innerHTML = `<img id="wait-img" src="" style="width:100px; opacity:0.3; margin-bottom:10px;"><p style="font-family:var(--font-round); margin-bottom:20px;">育成が進んでいます。何かが起きる予感がします...</p><button class="btn btn-main" onclick="triggerEvent()">ハプニングを確認する</button>`;
             updateCycleUI();
         } else {
             renderFinalResult();
         }
     }
-
 
     function renderResp() {
         const list = document.getElementById('resp-list'); list.innerHTML = '';
@@ -535,12 +565,53 @@
     function finishCycle() {
         const r = RESPONSES.find(res => res.id === state.currentRespId);
         state.budget -= r.cost;
-        state.cycleResults.push({
+        
+        // サイクル結果の記録
+        const result = {
             cycle: state.currentCycle,
             event: state.currentEv,
             response: r,
             reason: document.getElementById('resp-reason').value.trim()
+        };
+        state.cycleResults.push(result);
+
+        // 基本得点計算（全滅判定用）
+        let p=state.animal.stats.p, w=state.animal.stats.w, c=state.animal.stats.c, m=state.animal.stats.m;
+        state.techs.forEach(t => { p+=t.values.p; w+=t.values.w; c+=t.values.c; m+=t.values.m; });
+        
+        const keys = ['feed', 'clean', 'care'];
+        keys.forEach(k => {
+            const isManual = state.work[k] === 'manual';
+            if(isManual) m += DAILY_WORK_DEFS[k].manualLoad; else m += DAILY_WORK_DEFS[k].autoLoad;
         });
+
+        // 経過した全サイクルのダメージと対応を累積
+        state.cycleResults.forEach(cr => {
+            const v = cr.response.values;
+            const d = cr.event.damage || {p:0,w:0,c:0,m:0};
+            
+            // 致命的な組み合わせの判定 (例: 感染症に手作業のみ = ダメージ倍増)
+            let multiplier = 1.0;
+            if(cr.event.id === 'e2' && cr.response.id === 'r4') multiplier = 2.5; // 感染拡大
+            if(cr.event.id === 'e6' && cr.response.id === 'r4') multiplier = 2.0; // 捕食被害大
+            if(cr.event.id === 'e8' && cr.response.id === 'r4') multiplier = 1.5; // 脱水
+            if(cr.event.id === 'e12' && cr.response.id === 'r4') multiplier = 2.0; // 火災延焼
+
+            p += v.p + (d.p * multiplier);
+            w += v.w + (d.w * multiplier);
+            c += v.c + (d.c * multiplier);
+            m += v.m + (d.m * multiplier);
+        });
+
+        // 全滅判定（福祉または安心が0以下、または利益が極端にマイナス）
+        if (w <= 0 || c <= 0 || p <= -100) {
+            state.isGameOver = true;
+            state.gameOverReason = (w <= 0) ? "【飼育放棄・全滅】家畜の健康と福祉を守りきれず、飼育継続が不可能になりました。" : 
+                                   (c <= 0) ? "【出荷停止】安全基準を大きく下回り、消費者からの信頼を完全に失いました。" : 
+                                   "【経営破綻】膨大な損失が発生し、農場の維持ができなくなりました。";
+            renderFinalResult();
+            return;
+        }
         
         if(state.currentCycle < state.animal.cycles) {
             state.currentCycle++;
@@ -555,7 +626,7 @@
         showCurrent();
         document.getElementById('res-team').innerText = state.team;
         document.getElementById('res-animal').innerText = state.animal.emoji + ' ' + state.animal.name;
-        document.getElementById('res-cycle-count').innerText = state.animal.cycles;
+        document.getElementById('res-cycle-count').innerText = state.cycleResults.length; // 実績サイクル
         
         const pt = state.techs.find(t => t.id === state.prioId) || {name:'なし'};
         document.getElementById('res-prio-summary').innerText = `最重点技術：${pt.name}\n工夫点：${state.prioReason}\nトレードオフ：${state.rejectedReason}`;
@@ -565,30 +636,33 @@
         state.cycleResults.forEach(cr => {
             const d = document.createElement('div');
             d.style.cssText = 'border-bottom:1px solid #eee; padding:8px 0; font-size:0.8rem;';
-            d.innerHTML = `第${cr.cycle}サイクル：[発生] ${cr.event.name} → [対応] ${cr.response.name} (${cr.reason})`;
+            d.innerHTML = `第${cr.cycle}サイクル：[発生] ${cr.event.name} → [対応] ${cr.response.name}`;
             cbox.appendChild(d);
         });
 
-        // 得点計算
+        // スコア最終計算（finishCycleのロジックと同期）
         let p=state.animal.stats.p, w=state.animal.stats.w, c=state.animal.stats.c, m=state.animal.stats.m;
         state.techs.forEach(t => { p+=t.values.p; w+=t.values.w; c+=t.values.c; m+=t.values.m; });
         
-        let laborUnits = 0; // 人件費計算用指標
+        let laborUnits = 0;
         const keys = ['feed', 'clean', 'care'];
         keys.forEach(k => {
             const isManual = state.work[k] === 'manual';
-            if(isManual) {
-                m += DAILY_WORK_DEFS[k].manualLoad;
-                laborUnits += 3; // 手作業はコスト大
-            } else {
-                m += DAILY_WORK_DEFS[k].autoLoad;
-                laborUnits += 1; // 自動化は維持費のみ
-            }
+            if(isManual) { m += DAILY_WORK_DEFS[k].manualLoad; laborUnits += 3; } else { m += DAILY_WORK_DEFS[k].autoLoad; laborUnits += 1; }
         });
 
         state.cycleResults.forEach(cr => {
             const v = cr.response.values;
-            p+=v.p; w+=v.w; c+=v.c; m+=v.m;
+            const d = cr.event.damage || {p:0,w:0,c:0,m:0};
+            let multiplier = 1.0;
+            if(cr.event.id === 'e2' && cr.response.id === 'r4') multiplier = 2.5;
+            if(cr.event.id === 'e6' && cr.response.id === 'r4') multiplier = 2.0;
+            if(cr.event.id === 'e8' && cr.response.id === 'r4') multiplier = 1.5;
+            if(cr.event.id === 'e12' && cr.response.id === 'r4') multiplier = 2.0;
+            p += v.p + (d.p * multiplier);
+            w += v.w + (d.w * multiplier);
+            c += v.c + (d.c * multiplier);
+            m += v.m + (d.m * multiplier);
         });
 
         const vp=Math.max(0,Math.min(100,p)), vw=Math.max(0,Math.min(100,w)), vc=Math.max(0,Math.min(100,c)), vm=Math.max(0,Math.min(100,m));
@@ -601,11 +675,13 @@
         // --- 収支報告書の計算 ---
         const basePriceMap = { cow: 1200, pig: 450, chicken: 150 };
         const animalBase = basePriceMap[state.animal.id];
-        const qualityMult = 1.0 + (vw + vc) / 300; // 福祉と安心が高いほど高単価
-        const revenue = Math.floor(animalBase * state.animal.cycles * qualityMult);
+        const qualityMult = 1.0 + (vw + vc) / 300; 
+        
+        // 全滅時は売上0
+        let revenue = state.isGameOver ? 0 : Math.floor(animalBase * state.animal.cycles * qualityMult);
         
         const facilityCost = state.techs.reduce((s,t) => s+t.cost, 0) * 20;
-        const laborCost = laborUnits * state.animal.cycles * 15;
+        const laborCost = laborUnits * state.cycleResults.length * 15;
         const responseSpent = state.cycleResults.reduce((s,cr) => s+cr.response.cost, 0);
         const eventCost = responseSpent * 40;
         
@@ -614,8 +690,8 @@
 
         const balanceHtml = `
             <div style="display:flex; justify-content:space-between; border-bottom:1px solid #ccc; margin-bottom:5px;">
-                <span>・売上高 (品質評価 ×${qualityMult.toFixed(2)})</span>
-                <span>＋${revenue} 万</span>
+                <span>・売上高 (品質評価 ×${qualityMult.toFixed(2)}) ${state.isGameOver ? '<b style="color:red;">(全滅・停止)</b>' : ''}</span>
+                <span>${state.isGameOver ? 0 : '＋' + revenue} 万</span>
             </div>
             <div style="display:flex; justify-content:space-between; color:#b91c1c;">
                 <span>・施設導入・維持費</span>
@@ -641,16 +717,17 @@
             eventHistory += `・第${cr.cycle}サイクル：${cr.event.name}に対し「${cr.response.name}」を選択。\n`;
         });
 
-        document.getElementById('final-box').innerText = `【発表用原稿】
-私たちは${state.animal.name}の育成に取り組み、${state.animal.cycles}サイクルを完走しました。
-管理の要とした技術は「${pt.name}」です。理由は「${state.prioReason}」でした。
+        const reportIntro = state.isGameOver ? 
+            `【緊急報告】\n残念ながら、私たちの農場は継続不能な事態に陥りました。\n原因：${state.gameOverReason}\n\n` :
+            `【発表用原稿】\n私たちは${state.animal.name}の育成に取り組み、${state.animal.cycles}サイクルを完走しました。\n`;
+
+        document.getElementById('final-box').innerText = reportIntro + `管理の要とした技術は「${pt.name}」です。理由は「${state.prioReason}」でした。
 一方、予算や労働の限界を考慮し、「${state.rejectedReason}」をトレードオフとして受け入れました。
 
 発生した課題と我々の決断は以下の通りです：
 ${eventHistory}
-これらの選択の結果、最終的に ${finalProfit} 万円の純利益、および合計 ${vp+vw+vc+vm} 点の評価を得ることができました。以上で報告を終わります。`;
+${state.isGameOver ? 'この結果、出荷は断念せざるを得ず、多額の負債を抱えることとなりました。' : 'これらの選択の結果、最終的に ' + finalProfit + ' 万円の純利益、および合計 ' + (vp+vw+vc+vm) + ' 点の評価を得ることができました。'}以上で報告を終わります。`;
     }
-
 
 </script>
 </body>
